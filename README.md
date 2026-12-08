@@ -11,7 +11,7 @@ affichées dynamiquement dans la page.
 ## ✨ Fonctionnalités principales
 
 - Affichage des recettes depuis un fichier JSON (titre, image, date, contenu)
-- Filtrage par catégorie : Pasta, Antipasti, Pizza, Dolci
+- Filtrage par catégorie : Pâtes, Entrées, Pizzas, Desserts
 - Page détail avec introduction, ingrédients et étapes de préparation
 - Navigation Précédent / Suivant entre les recettes
 - Design responsive (mobile, tablette, ordinateur)
