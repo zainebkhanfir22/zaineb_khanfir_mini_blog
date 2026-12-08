@@ -1,6 +1,7 @@
 const state = {
   articles: [],
   category: "Toutes",
+  query: "",
   currentId: null,
 };
 
@@ -8,6 +9,8 @@ const filtersEl = document.getElementById("filters");
 const listEl = document.getElementById("list");
 const detailEl = document.getElementById("detail");
 const messageEl = document.getElementById("message");
+const searchEl = document.getElementById("search");
+const countEl = document.getElementById("count");
 
 async function loadArticles() {
   try {
@@ -35,9 +38,52 @@ function formatDate(isoDate) {
   });
 }
 
+function normalize(text) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 function getFilteredArticles() {
-  if (state.category === "Toutes") return state.articles;
-  return state.articles.filter((a) => a.categorie === state.category);
+  const query = normalize(state.query.trim());
+
+  return state.articles.filter((article) => {
+    const matchCategory =
+      state.category === "Toutes" || article.categorie === state.category;
+    if (!matchCategory) return false;
+
+    if (query === "") return true;
+
+    const searchableText = normalize(
+      [
+        article.titre,
+        article.introduction,
+        article.categorie,
+        ...article.ingredients,
+      ].join(" ")
+    );
+    return searchableText.includes(query);
+  });
+}
+
+function createList(tag, items) {
+  const list = document.createElement(tag);
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    list.appendChild(li);
+  });
+  return list;
+}
+
+function createSection(titleText, content) {
+  const section = document.createElement("section");
+  section.className = "recipe-section";
+  const heading = document.createElement("h3");
+  heading.textContent = titleText;
+  section.append(heading, content);
+  return section;
 }
 
 function renderFilters() {
@@ -61,14 +107,26 @@ function renderFilters() {
   });
 }
 
+searchEl.addEventListener("input", (event) => {
+  state.query = event.target.value;
+  showList();
+});
+
 function showList() {
   detailEl.hidden = true;
   listEl.hidden = false;
   listEl.innerHTML = "";
 
   const articles = getFilteredArticles();
+
+  const plural = articles.length > 1 ? "s" : "";
+  countEl.textContent = `${articles.length} recette${plural}`;
+
   if (articles.length === 0) {
-    messageEl.textContent = "Aucun article dans cette catégorie.";
+    const query = state.query.trim();
+    messageEl.textContent = query
+      ? `Aucune recette ne correspond à « ${query} ».`
+      : "Aucune recette dans cette catégorie.";
     return;
   }
   messageEl.textContent = "";
@@ -98,7 +156,7 @@ function showList() {
     date.textContent = formatDate(article.date);
 
     const excerpt = document.createElement("p");
-    excerpt.textContent = article.contenu.slice(0, 90) + "...";
+    excerpt.textContent = article.introduction.slice(0, 90) + "...";
 
     const btn = document.createElement("button");
     btn.className = "btn";
@@ -122,6 +180,7 @@ function showDetail(id) {
   listEl.hidden = true;
   detailEl.hidden = false;
   detailEl.innerHTML = "";
+  countEl.textContent = "";
 
   detailEl.classList.remove("fade-in");
   void detailEl.offsetWidth;
@@ -147,9 +206,31 @@ function showDetail(id) {
   date.dateTime = article.date;
   date.textContent = formatDate(article.date);
 
-  const content = document.createElement("p");
-  content.className = "detail-content";
-  content.textContent = article.contenu;
+  const intro = document.createElement("p");
+  intro.className = "detail-intro";
+  intro.textContent = article.introduction;
+
+  const info = document.createElement("div");
+  info.className = "recipe-info";
+  const timeInfo = document.createElement("span");
+  timeInfo.textContent = "⏱ " + article.temps;
+  const servingsInfo = document.createElement("span");
+  servingsInfo.textContent = "🍽 Pour " + article.portions;
+  info.append(timeInfo, servingsInfo);
+
+  const ingredientsSection = createSection(
+    "🧺 Ingrédients",
+    createList("ul", article.ingredients)
+  );
+
+  const stepsSection = createSection(
+    "👩‍🍳 Préparation",
+    createList("ol", article.etapes)
+  );
+
+  const tip = document.createElement("p");
+  tip.className = "recipe-tip";
+  tip.textContent = "💡 Astuce : " + article.astuce;
 
   const nav = document.createElement("div");
   nav.className = "detail-nav";
@@ -167,7 +248,20 @@ function showDetail(id) {
   next.addEventListener("click", () => showDetail(articles[index + 1].id));
 
   nav.append(prev, next);
-  detailEl.append(back, img, tag, title, date, content, nav);
+  detailEl.append(
+    back,
+    img,
+    tag,
+    title,
+    date,
+    intro,
+    info,
+    ingredientsSection,
+    stepsSection,
+    tip,
+    nav
+  );
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
 loadArticles();
