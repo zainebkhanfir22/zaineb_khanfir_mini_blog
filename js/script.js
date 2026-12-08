@@ -12,6 +12,7 @@ const messageEl = document.getElementById("message");
 const searchEl = document.getElementById("search");
 const countEl = document.getElementById("count");
 
+// ---------- Chargement des données ----------
 async function loadArticles() {
   try {
     messageEl.textContent = "Chargement des recettes...";
@@ -30,6 +31,7 @@ async function loadArticles() {
   }
 }
 
+// ---------- Utilitaires ----------
 function formatDate(isoDate) {
   return new Date(isoDate).toLocaleDateString("fr-FR", {
     day: "numeric",
@@ -38,6 +40,7 @@ function formatDate(isoDate) {
   });
 }
 
+// Enlève les accents et les majuscules pour comparer les textes
 function normalize(text) {
   return text
     .normalize("NFD")
@@ -45,6 +48,7 @@ function normalize(text) {
     .toLowerCase();
 }
 
+// Filtre par catégorie ET par texte de recherche
 function getFilteredArticles() {
   const query = normalize(state.query.trim());
 
@@ -67,6 +71,7 @@ function getFilteredArticles() {
   });
 }
 
+// Crée une liste <ul> ou <ol> à partir d'un tableau de textes
 function createList(tag, items) {
   const list = document.createElement(tag);
   items.forEach((item) => {
@@ -77,6 +82,7 @@ function createList(tag, items) {
   return list;
 }
 
+// Crée une section avec un titre <h3> et un contenu
 function createSection(titleText, content) {
   const section = document.createElement("section");
   section.className = "recipe-section";
@@ -86,6 +92,7 @@ function createSection(titleText, content) {
   return section;
 }
 
+// ---------- Filtres ----------
 function renderFilters() {
   const categories = [
     "Toutes",
@@ -107,11 +114,15 @@ function renderFilters() {
   });
 }
 
-searchEl.addEventListener("input", (event) => {
-  state.query = event.target.value;
-  showList();
-});
+// ---------- Recherche ----------
+if (searchEl) {
+  searchEl.addEventListener("input", (event) => {
+    state.query = event.target.value;
+    showList();
+  });
+}
 
+// ---------- Liste des articles ----------
 function showList() {
   detailEl.hidden = true;
   listEl.hidden = false;
@@ -119,8 +130,11 @@ function showList() {
 
   const articles = getFilteredArticles();
 
-  const plural = articles.length > 1 ? "s" : "";
-  countEl.textContent = `${articles.length} recette${plural}`;
+  // Compteur de recettes
+  if (countEl) {
+    const plural = articles.length > 1 ? "s" : "";
+    countEl.textContent = `${articles.length} recette${plural}`;
+  }
 
   if (articles.length === 0) {
     const query = state.query.trim();
@@ -169,6 +183,7 @@ function showList() {
   });
 }
 
+// ---------- Détail + navigation ----------
 function showDetail(id) {
   const articles = getFilteredArticles();
   const index = articles.findIndex((a) => a.id === id);
@@ -180,8 +195,9 @@ function showDetail(id) {
   listEl.hidden = true;
   detailEl.hidden = false;
   detailEl.innerHTML = "";
-  countEl.textContent = "";
+  if (countEl) countEl.textContent = "";
 
+  // Relance l'animation
   detailEl.classList.remove("fade-in");
   void detailEl.offsetWidth;
   detailEl.classList.add("fade-in");
@@ -206,10 +222,12 @@ function showDetail(id) {
   date.dateTime = article.date;
   date.textContent = formatDate(article.date);
 
+  // Introduction
   const intro = document.createElement("p");
   intro.className = "detail-intro";
   intro.textContent = article.introduction;
 
+  // Temps et portions
   const info = document.createElement("div");
   info.className = "recipe-info";
   const timeInfo = document.createElement("span");
@@ -218,20 +236,24 @@ function showDetail(id) {
   servingsInfo.textContent = "🍽 Pour " + article.portions;
   info.append(timeInfo, servingsInfo);
 
+  // Ingrédients (liste à puces)
   const ingredientsSection = createSection(
     "🧺 Ingrédients",
     createList("ul", article.ingredients)
   );
 
+  // Préparation (liste numérotée)
   const stepsSection = createSection(
     "👩‍🍳 Préparation",
     createList("ol", article.etapes)
   );
 
+  // Astuce
   const tip = document.createElement("p");
   tip.className = "recipe-tip";
   tip.textContent = "💡 Astuce : " + article.astuce;
 
+  // Navigation
   const nav = document.createElement("div");
   nav.className = "detail-nav";
 
@@ -264,4 +286,5 @@ function showDetail(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// ---------- Démarrage ----------
 loadArticles();
