@@ -1,7 +1,7 @@
 # 🍅 La Cuisine Italienne
 
 Blog de recettes italiennes développé en HTML, CSS et JavaScript pur
-(sans framework). Les recettes sont stockées dans un fichier JSON puis
+ Les recettes sont stockées dans un fichier JSON puis
 affichées dynamiquement dans la page.
 
 ## 🔗 Rendu final
